@@ -1,10 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
+use Graphp\Graph\Graph;
 use Graphp\GraphViz\GraphViz;
 
 require __DIR__ . '/../vendor/autoload.php';
 
-$graph = new Graphp\Graph\Graph();
+$graph = new Graph();
 
 $a = $graph->createVertex()->setAttribute('id', 'Entity');
 $a->setAttribute('graphviz.shape', 'none');

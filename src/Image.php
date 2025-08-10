@@ -1,14 +1,19 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Graphp\GraphViz;
 
 use Graphp\Graph\Graph;
 
+/**
+ * @api
+ */
 class Image
 {
-    private $graphviz;
+    private GraphViz $graphviz;
 
-    public function __construct(GraphViz $graphviz = null)
+    public function __construct(?GraphViz $graphviz = null)
     {
         if ($graphviz === null) {
             $graphviz = new GraphViz();
@@ -18,7 +23,7 @@ class Image
         $this->graphviz = $graphviz;
     }
 
-    public function getOutput(Graph $graph)
+    public function getOutput(Graph $graph): string
     {
         return $this->graphviz->createImageData($graph);
     }
@@ -26,13 +31,15 @@ class Image
     /**
      * set the image output format to use
      *
-     * @param string $type png, svg
-     * @return self $this (chainable)
+     * @param string $type
+     *   png, svg
+     *
      * @uses GraphViz::setFormat()
      */
-    public function setFormat($type)
+    public function setFormat(string $type): static
     {
         $this->graphviz->setFormat($type);
+
         return $this;
     }
 }

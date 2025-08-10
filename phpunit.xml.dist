@@ -1,19 +1,40 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<phpunit
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="./vendor/phpunit/phpunit/phpunit.xsd"
+    cacheDirectory="./.cache/phpunit/"
+    displayDetailsOnTestsThatTriggerErrors="true"
+    displayDetailsOnTestsThatTriggerWarnings="true"
+    displayDetailsOnTestsThatTriggerDeprecations="true"
+    displayDetailsOnPhpunitDeprecations="true"
+    colors="true">
 
-<!-- PHPUnit configuration file with new format for PHPUnit 9.3+ -->
-<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
-         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.3/phpunit.xsd"
-         bootstrap="vendor/autoload.php" 
-         colors="true" 
-         cacheResult="false">
-    <testsuites>
-        <testsuite name="GraphViz Test Suite">
-            <directory>./tests/</directory>
-        </testsuite>
-    </testsuites>
-    <coverage>
+    <source>
         <include>
             <directory>./src</directory>
         </include>
+    </source>
+
+    <testsuites>
+        <testsuite name="unit">
+            <directory>./tests/src/Unit/</directory>
+        </testsuite>
+    </testsuites>
+
+    <logging>
+        <testdoxHtml outputFile="./reports/human/result/testdox.html" />
+        <testdoxText outputFile="./reports/human/result/testdox.txt" />
+
+        <junit outputFile="./reports/machine/result/junit.xml" />
+    </logging>
+
+    <coverage>
+        <report>
+            <html outputDirectory="./reports/human/coverage/html/" />
+
+            <xml outputDirectory="./reports/machine/coverage/xml" />
+            <clover outputFile="./reports/machine/coverage/clover.xml" />
+            <php outputFile="./reports/machine/coverage/php.php" />
+        </report>
     </coverage>
 </phpunit>

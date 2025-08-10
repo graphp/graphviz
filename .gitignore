@@ -1,2 +1,24 @@
+### Common
+/.cache/
+/reports/
+
+
+### Composer
 /vendor
 /composer.lock
+/graphp-graphviz-*.tar
+/graphp-graphviz-*.tar.gz
+/graphp-graphviz-*.tar.bz2
+/graphp-graphviz-*.zip
+
+
+### PHPCS
+/phpcs.xml
+
+
+### PSalm
+/psalm.neon
+
+
+### PHPUnit
+/phpunit.xml

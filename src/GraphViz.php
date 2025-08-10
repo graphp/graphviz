@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Graphp\GraphViz;
 
 use Graphp\Graph\Edge;
@@ -8,42 +10,43 @@ use Graphp\Graph\Entity;
 use Graphp\Graph\Graph;
 use Graphp\Graph\Vertex;
 
+/**
+ * @api
+ */
 class GraphViz
 {
     /**
      * file output format to use
      *
-     * @var string
      * @see GraphViz::setFormat()
      */
-    private $format = 'png';
+    private string $format = 'png';
 
     /**
      * Either the name of full path to GraphViz layout.
      *
-     * @var string
      * @see GraphViz::setExecutable()
      */
-    private $executable = 'dot';
+    private string $executable = 'dot';
 
     /**
      * string to use as indentation for dot output
      *
-     * @var string
      * @see GraphViz::createScript()
      */
-    private $formatIndent = '  ';
+    private string $formatIndent = '  ';
 
-    private $attributeFlow = 'flow';
-    private $attributeCapacity = 'capacity';
-    private $attributeWeight = 'weight';
+    private string $attributeFlow = 'flow';
 
-    private $attributeGroup = 'group';
-    private $attributeBalance = 'balance';
+    private string $attributeCapacity = 'capacity';
 
-    const DELAY_OPEN = 2.0;
+    private string $attributeWeight = 'weight';
 
-    const EOL = PHP_EOL;
+    private string $attributeBalance = 'balance';
+
+    const int DELAY_OPEN = 2;
+
+    const string EOL = PHP_EOL;
 
     public function __construct()
     {
@@ -65,11 +68,9 @@ class GraphViz
      * - neato
      * - dot.exe
      * - c:\path\to\bin\dot.exe
-     *
-     * @param string $executable
-     * @return GraphViz $this (chainable)
      */
-    public function setExecutable($executable) {
+    public function setExecutable(string $executable): static
+    {
         $this->executable = $executable;
 
         return $this;
@@ -78,20 +79,20 @@ class GraphViz
     /**
      * return executable to use
      *
-     * @return string
      * @see GraphViz::setExecutable()
      */
-    public function getExecutable() {
+    public function getExecutable(): string
+    {
         return $this->executable;
     }
 
     /**
      * set graph image output format
      *
-     * @param  string   $format png, svg, ps2, etc. (see 'man dot' for details on parameter '-T')
-     * @return GraphViz $this (chainable)
+     * @param string $format
+     *   png, svg, ps2, etc. (see 'man dot' for details on parameter '-T')
      */
-    public function setFormat($format)
+    public function setFormat(string $format): static
     {
         $this->format = $format;
 
@@ -101,11 +102,9 @@ class GraphViz
     /**
      * create and display image for this graph
      *
-     * @param Graph $graph graph to display
-     * @return void
      * @uses GraphViz::createImageFile()
      */
-    public function display(Graph $graph)
+    public function display(Graph $graph): void
     {
         // echo "Generate picture ...";
         $tmp = $this->createImageFile($graph);
@@ -128,34 +127,34 @@ class GraphViz
             exec('xdg-open ' . escapeshellarg($tmp) . ' > /dev/null 2>&1 &');
         }
 
-        $next = microtime(true) + self::DELAY_OPEN;
-        // echo "... done\n";
+        $next = microtime(true) + (float) self::DELAY_OPEN;
     }
 
     /**
      * create image file data contents for this graph
      *
-     * @param Graph $graph graph to display
-     * @return string
+     * @param Graph $graph
+     *   graph to display
+     *
      * @uses GraphViz::createImageFile()
      */
-    public function createImageData(Graph $graph)
+    public function createImageData(Graph $graph): string
     {
         $file = $this->createImageFile($graph);
         $data = file_get_contents($file);
         unlink($file);
 
-        return $data;
+        return $data === false ? '' : $data;
     }
 
     /**
      * create base64-encoded image src target data to be used for html images
      *
      * @param Graph $graph graph to display
-     * @return string
+     *
      * @uses GraphViz::createImageData()
      */
-    public function createImageSrc(Graph $graph)
+    public function createImageSrc(Graph $graph): string
     {
         $format = $this->format;
         if ($this->format === 'svg' || $this->format === 'svgz') {
@@ -169,10 +168,10 @@ class GraphViz
      * create image html code for this graph
      *
      * @param Graph $graph graph to display
-     * @return string
+     *
      * @uses GraphViz::createImageSrc()
      */
-    public function createImageHtml(Graph $graph)
+    public function createImageHtml(Graph $graph): string
     {
         if ($this->format === 'svg' || $this->format === 'svgz') {
             return '<object type="image/svg+xml" data="' . $this->createImageSrc($graph) . '"></object>';
@@ -184,15 +183,19 @@ class GraphViz
     /**
      * create image file for this graph
      *
-     * @param Graph $graph graph to display
-     * @return string                   filename
+     * @param Graph $graph
+     *   graph to display
+     *
+     * @return string
+     *   filename
+     *
      * @throws \UnexpectedValueException on error
+     *
      * @uses GraphViz::createScript()
      */
-    public function createImageFile(Graph $graph)
+    public function createImageFile(Graph $graph): string
     {
         $script = $this->createScript($graph);
-        // var_dump($script);
 
         $tmp = tempnam(sys_get_temp_dir(), 'graphviz');
         if ($tmp === false) {
@@ -207,26 +210,38 @@ class GraphViz
         $ret = 0;
 
         $executable = $this->getExecutable();
-        system(escapeshellarg($executable) . ' -T ' . escapeshellarg($this->format) . ' ' . escapeshellarg($tmp) . ' -o ' . escapeshellarg($tmp . '.' . $this->format), $ret);
-        if ($ret !== 0) {
-            throw new \UnexpectedValueException('Unable to invoke "' . $executable .'" to create image file (code ' . $ret . ')');
-        }
-
+        $dstFilePath = $tmp . '.' . $this->format;
+        $command = sprintf(
+            "%s -T %s %s -o %s",
+            escapeshellcmd($executable),
+            escapeshellarg($this->format),
+            escapeshellarg($tmp),
+            escapeshellarg($dstFilePath),
+        );
+        system($command, $ret);
         unlink($tmp);
 
-        return $tmp . '.' . $this->format;
+        if ($ret !== 0) {
+            throw new \UnexpectedValueException(sprintf(
+                'Unable to invoke "%s" to create image file (code %d)',
+                $executable,
+                $ret,
+            ));
+        }
+
+        return $dstFilePath;
     }
 
     /**
      * create graphviz script representing this graph
      *
      * @param Graph $graph graph to display
-     * @return string
+
      * @uses Directed::hasDirected()
      * @uses Graph::getVertices()
      * @uses Graph::getEdges()
      */
-    public function createScript(Graph $graph)
+    public function createScript(Graph $graph): string
     {
         $hasDirectedEdges = false;
         foreach ($graph->getEdges() as $edge) {
@@ -246,10 +261,10 @@ class GraphViz
             $name = $this->escape($name) . ' ';
         }
 
-        $script = ($hasDirectedEdges ? 'di':'') . 'graph ' . $name . '{' . self::EOL;
+        $script = ($hasDirectedEdges ? 'di' : '') . 'graph ' . $name . '{' . self::EOL;
 
         // add global attributes
-        foreach (array('graph', 'node', 'edge') as $key) {
+        foreach (['graph', 'node', 'edge'] as $key) {
             if ($layout = $this->getAttributesPrefixed($graph, 'graphviz.' . $key . '.')) {
                 $script .= $this->formatIndent . $key . ' ' . $this->escapeAttributes($layout) . self::EOL;
             }
@@ -257,11 +272,10 @@ class GraphViz
 
         // build an array to map vertex hashes to vertex IDs for output
         $tid = 0;
-        $vids = array();
+        $vids = [];
 
-        $groups = array();
+        $groups = [];
         foreach ($graph->getVertices() as $vertex) {
-            assert($vertex instanceof Vertex);
             $groups[$vertex->getAttribute('group', 0)][] = $vertex;
 
             $id = $vertex->getAttribute('id');
@@ -278,13 +292,19 @@ class GraphViz
             $gid = 0;
             // put each group of vertices in a separate subgraph cluster
             foreach ($groups as $group => $vertices) {
-                $script .= $this->formatIndent . 'subgraph cluster_' . $gid++ . ' {' . self::EOL .
-                           $indent . 'label = ' . $this->escape($group) . self::EOL;
+                $script .= $this->formatIndent
+                    . 'subgraph cluster_'
+                    . $gid++
+                    . ' {'
+                    . self::EOL
+                    . $indent . 'label = '
+                    . $this->escape((string) $group)
+                    . self::EOL;
                 foreach ($vertices as $vertex) {
                     $vid = $vids[\spl_object_hash($vertex)];
                     $layout = $this->getLayoutVertex($vertex, $vid);
 
-                    $script .= $indent . $this->escape($vid);
+                    $script .= $indent . $this->escape((string) $vid);
                     if ($layout) {
                         $script .= ' ' . $this->escapeAttributes($layout);
                     }
@@ -295,12 +315,12 @@ class GraphViz
         } else {
             // explicitly add all isolated vertices (vertices with no edges) and vertices with special layout set
             // other vertices wil be added automatically due to below edge definitions
-            foreach ($graph->getVertices() as $vertex){
+            foreach ($graph->getVertices() as $vertex) {
                 $vid = $vids[\spl_object_hash($vertex)];
                 $layout = $this->getLayoutVertex($vertex, $vid);
 
                 if ($layout || !$vertex->getEdges()) {
-                    $script .= $this->formatIndent . $this->escape($vid);
+                    $script .= $this->formatIndent . $this->escape((string) $vid);
                     if ($layout) {
                         $script .= ' ' . $this->escapeAttributes($layout);
                     }
@@ -314,9 +334,12 @@ class GraphViz
         // add all edges as directed edges
         foreach ($graph->getEdges() as $edge) {
             $vertices = $edge->getVertices();
-            assert($vertices[0] instanceof Vertex && $vertices[1] instanceof Vertex);
+            assert(isset($vertices[0]) && isset($vertices[1]));
 
-            $script .= $this->formatIndent . $this->escape($vids[\spl_object_hash($vertices[0])]) . $edgeop . $this->escape($vids[\spl_object_hash($vertices[1])]);
+            $script .= $this->formatIndent
+                . $this->escape((string) $vids[\spl_object_hash($vertices[0])])
+                . $edgeop
+                . $this->escape((string) $vids[\spl_object_hash($vertices[1])]);
 
             $layout = $this->getLayoutEdge($edge);
 
@@ -338,11 +361,9 @@ class GraphViz
     /**
      * escape given string value and wrap in quotes if needed
      *
-     * @param  string $id
-     * @return string
      * @link http://graphviz.org/content/dot-language
      */
-    private function escape($id)
+    private function escape(string $id): string
     {
         // see @link: There is no semantic difference between abc_2 and "abc_2"
         // numeric or simple string, no need to quote (only for simplicity)
@@ -350,35 +371,48 @@ class GraphViz
             return $id;
         }
 
-        return '"' . str_replace(array('&', '<', '>', '"', "'", '\\', "\n"), array('&amp;', '&lt;', '&gt;', '&quot;', '&apos;', '\\\\', '\\l'), $id) . '"';
+        $pairs = [
+            '&' => '&amp;',
+            '<' => '&lt;',
+            '>' => '&gt;',
+            '"' => '&quot;',
+            "'" => '&apos;',
+            '\\' => '\\\\',
+            "\n" => '\\l',
+        ];
+
+        return sprintf('"%s"', strtr($id, $pairs));
     }
 
     /**
      * get escaped attribute string for given array of (unescaped) attributes
      *
-     * @param  array  $attrs
-     * @return string
+     * @param array<mixed> $attrs
+     *
      * @uses GraphViz::escape()
      */
-    private function escapeAttributes($attrs)
+    private function escapeAttributes(array $attrs): string
     {
         $script = '[';
         $first = true;
         foreach ($attrs as $name => $value) {
+            settype($name, 'string');
+            settype($value, 'string');
+
             if ($first) {
                 $first = false;
             } else {
                 $script .= ' ';
             }
 
-            if (\substr($name, -5) === '_html') {
+            if (str_ends_with($name, '_html')) {
                 // HTML-like labels need to be wrapped in angle brackets
                 $name = \substr($name, 0, -5);
                 $value = '<' . $value . '>';
-            } elseif (\substr($name, -7) === '_record') {
+            } elseif (str_ends_with($name, '_record')) {
                 // record labels need to be quoted
                 $name = \substr($name, 0, -7);
-                $value = '"' . \str_replace('"', '\\"', $value) . '"';
+                $value = '"' . addcslashes($value, '"') . '"';
             } else {
                 // all normal attributes need to be escaped and/or quoted
                 $value = $this->escape($value);
@@ -391,73 +425,81 @@ class GraphViz
         return $script;
     }
 
-    private function getLayoutVertex(Vertex $vertex, $vid)
+    /**
+     * @return array<string, mixed>
+     */
+    private function getLayoutVertex(Vertex $vertex, int|float|string $vid): array
     {
         $layout = $this->getAttributesPrefixed($vertex, 'graphviz.');
 
         $balance = $vertex->getAttribute($this->attributeBalance);
-        if ($balance !== NULL) {
+        if ($balance !== null) {
             if ($balance > 0) {
                 $balance = '+' . $balance;
             }
             if (!isset($layout['label'])) {
-                $layout['label'] = $vid;
+                $layout['label'] = (string) $vid;
             }
-            $layout['label'] .= ' (' . $balance . ')';
+            $layout['label'] .= " ($balance)";
         }
 
         return $layout;
     }
 
-    protected function getLayoutEdge(Edge $edge)
+    /**
+     * @return array<string, mixed>
+     */
+    protected function getLayoutEdge(Edge $edge): array
     {
         $layout = $this->getAttributesPrefixed($edge, 'graphviz.');
 
         // use flow/capacity/weight as edge label
-        $label = NULL;
+        $label = null;
 
         $flow = $edge->getAttribute($this->attributeFlow);
         $capacity = $edge->getAttribute($this->attributeCapacity);
         // flow is set
-        if ($flow !== NULL) {
+        if ($flow !== null) {
             // NULL capacity = infinite capacity
-            $label = $flow . '/' . ($capacity === NULL ? '∞' : $capacity);
+            $label = $flow . '/' . ($capacity === null ? '∞' : $capacity);
             // capacity set, but not flow (assume zero flow)
-        } elseif ($capacity !== NULL) {
+        } elseif ($capacity !== null) {
             $label = '0/' . $capacity;
         }
 
         $weight = $edge->getAttribute($this->attributeWeight);
         // weight is set
-        if ($weight !== NULL) {
-            if ($label === NULL) {
+        if ($weight !== null) {
+            if ($label === null) {
                 $label = $weight;
             } else {
                 $label .= '/' . $weight;
             }
         }
 
-        if ($label !== NULL) {
+        if ($label !== null) {
             if (isset($layout['label'])) {
                 $layout['label'] .= ' ' . $label;
             } else {
                 $layout['label'] = $label;
             }
         }
+
         return $layout;
     }
 
     /**
-     * @param Graph|Vertex|Edge $entity
-     * @param string            $prefix
-     * @return array
+     * @param \Graphp\Graph\Graph|\Graphp\Graph\Vertex|\Graphp\Graph\Edge $entity
+     * @param string $prefix
+     *
+     * @return array<string, mixed>
      */
-    private function getAttributesPrefixed(Entity $entity, $prefix)
+    private function getAttributesPrefixed(Entity $entity, string $prefix): array
     {
         $len = \strlen($prefix);
-        $attributes = array();
+        $attributes = [];
         foreach ($entity->getAttributes() as $name => $value) {
-            if (\strpos($name, $prefix) === 0) {
+            if (str_starts_with($name, $prefix)) {
                 $attributes[substr($name, $len)] = $value;
             }
         }
